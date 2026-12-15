@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Запис в автошколу</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f1f5f4;
+      --panel: #fff;
+      --text: #142c29;
+      --muted: #4f6763;
+      --accent: #086b59;
+      --on-accent: #fff;
+      --line: color-mix(in srgb, var(--text) 15%, transparent);
+      --soft: color-mix(in srgb, var(--accent) 10%, var(--panel));
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101917;
+        --panel: #1a2824;
+        --text: #eef7f4;
+        --muted: #b4c8c2;
+        --accent: #70ddbf;
+        --on-accent: #102b23;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    main {
+      width: min(100%, 34rem);
+      margin-inline: auto;
+      padding: max(1.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+        max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+    h1, p { margin: 0; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.35rem); line-height: 1.12; letter-spacing: -.035em; }
+    h1:focus { outline: none; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .brand { color: var(--accent); font-weight: 750; margin-bottom: 1.3rem; }
+    .back {
+      min-height: 44px; padding: .4rem 0; border: 0; background: none;
+      color: var(--accent); font-weight: 650; margin-bottom: .7rem;
+    }
+    .intro { margin: .55rem 0 1.2rem; color: var(--muted); }
+    .notice { margin-bottom: 1rem; padding: .75rem .9rem; border-radius: 12px; background: var(--soft); }
+    .services { display: grid; gap: .75rem; }
+    .card {
+      display: block; width: 100%; text-align: left; padding: 1rem;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    }
+    .card:hover, .day:hover, .slot:hover { border-color: var(--accent); }
+    .card-heading, .instructor { display: flex; align-items: center; gap: .7rem; }
+    .card-heading { justify-content: space-between; font-weight: 720; }
+    .arrow { color: var(--accent); font-size: 1.2rem; }
+    .price { display: block; color: var(--accent); margin-top: .25rem; font-size: .9rem; }
+    .instructor { margin-top: .85rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+    .avatar {
+      flex: 0 0 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 50%;
+      background: var(--soft); color: var(--accent); font-weight: 750; font-size: .85rem;
+    }
+    .person { flex: 1; min-width: 0; font-size: .9rem; }
+    .person strong, .person small { display: block; }
+    .person small, .rating, .day small { color: var(--muted); font-size: .75rem; }
+    .rating { white-space: nowrap; }
+    .rating span { color: var(--accent); }
+    .calendar, .slots { display: grid; gap: .45rem; }
+    .calendar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .day, .slot {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 11px;
+      min-height: 44px; padding: .5rem .05rem; font-weight: 700;
+    }
+    .day { min-height: 64px; }
+    .day small, .day strong { display: block; }
+    .day:disabled { opacity: .46; cursor: default; }
+    .day:disabled:hover { border-color: var(--line); }
+    .selected { border-color: var(--accent); background: var(--soft); color: var(--accent); }
+    .calendar-key { color: var(--muted); font-size: .8rem; margin-top: .75rem; }
+    .summary, .empty {
+      margin-top: .75rem; background: var(--panel); border: 1px solid var(--line);
+      border-radius: 16px; padding: 1rem;
+    }
+    .summary h2 { margin: 0 0 .75rem; font-size: 1.14rem; }
+    dl { margin: 0; }
+    dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; }
+    dl div + div { border-top: 1px solid var(--line); }
+    dt { color: var(--muted); }
+    dd { margin: 0; text-align: right; font-weight: 650; }
+    .primary {
+      margin-top: 1.15rem; min-height: 48px; width: 100%; border: 0; border-radius: 12px;
+      background: var(--accent); color: var(--on-accent); font-weight: 750;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">Демо Автошкола</p>
+    <button id="back" class="back" type="button" hidden>← Назад</button>
+    <h1 id="title" tabindex="-1">Запис на заняття</h1>
+    <p id="intro" class="intro" role="status">Завантажуємо розклад…</p>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section id="content" aria-labelledby="title"></section>
+    <button id="confirm" class="primary" type="button" hidden>Підтвердити запис</button>
+    <noscript>Увімкніть JavaScript, щоб переглянути розклад.</noscript>
+  </main>
+
+  <script id="slot-logic">
+    const MINUTE = 60000;
+    const DAY = 24 * 60 * MINUTE;
+
+    // Use UTC arithmetic for timezone-free school wall times; no DST conversion here.
+    function wallTime(iso) {
+      return Date.parse(iso.length === 10 ? iso + "T00:00:00Z" : iso + "Z");
+    }
+
+    function freeSlots(day, duration, busy, now, hours) {
+      const midnight = wallTime(day);
+      const close = midnight + hours.close * 60 * MINUTE;
+      const cutoff = wallTime(now) + 30 * MINUTE;
+      const intervals = busy.map(([start, end]) => [wallTime(start), wallTime(end)]);
+      const slots = [];
+      for (let start = midnight + hours.open * 60 * MINUTE;
+           start + duration * MINUTE <= close;
+           start += hours.step * MINUTE) {
+        const end = start + duration * MINUTE;
+        if (start > cutoff && intervals.every(([from, to]) => end <= from || start >= to)) {
+          slots.push(new Date(start).toISOString().slice(0, 19));
+        }
+      }
+      return slots;
+    }
+
+    const kyivClock = new Intl.DateTimeFormat("uk-UA", {
+      timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    });
+
+    function schoolNow(instant = new Date()) {
+      const parts = Object.fromEntries(kyivClock.formatToParts(instant).map(({type, value}) => [type, value]));
+      return [parts.year, parts.month, parts.day].join("-") + "T" +
+        [parts.hour, parts.minute, parts.second].join(":") + "." +
+        String(instant.getUTCMilliseconds()).padStart(3, "0");
+    }
+
+    function nextDay(day, offset) {
+      return new Date(wallTime(day) + offset * DAY).toISOString().slice(0, 10);
+    }
+
+    function decodePayload(encoded) {
+      if (!/^[A-Za-z0-9_-]+$/.test(encoded)) throw new Error("Invalid link");
+      const standard = encoded.replace(/-/g, "+").replace(/_/g, "/");
+      const bytes = Uint8Array.from(atob(standard), char => char.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+  </script>
+  <script>
+    const profiles = {
+      b_mech: ["Олег Савчук", "Škoda Fabia", "Механіка", "4,9", "ОС"],
+      b_auto: ["Ірина Коваль", "Toyota Yaris", "Автомат", "4,9", "ІК"],
+      city: ["Марко Левчук", "Renault Clio", "Механіка", "4,8", "МЛ"],
+      trial: ["Наталя Бондар", "Hyundai i20", "Автомат", "4,8", "НБ"],
+      theory: ["Леся Гринь", "Онлайн", "Теорія", "4,9", "ЛГ"]
+    };
+
+    function previewData() {
+      const day = schoolNow().slice(0, 10);
+      const tomorrow = nextDay(day, 1);
+      return {
+        svc: [
+          ["b_mech", "Практика кат. B, механіка — інструктор Олег", 750, 90],
+          ["b_auto", "Практика кат. B, автомат — інструктор Ірина", 800, 90],
+          ["city", "Міський маршрут ТСЦ (перед іспитом)", 850, 90],
+          ["trial", "Пробне заняття для нових курсантів", 0, 60],
+          ["theory", "Консультація з теорії (онлайн)", 300, 45]
+        ],
+        busy: [[tomorrow + "T10:00:00", tomorrow + "T11:30:00"],
+               [tomorrow + "T15:00:00", tomorrow + "T16:00:00"]],
+        day, open: 8, close: 20, step: 30
+      };
+    }
+
+    const title = document.querySelector("#title");
+    const intro = document.querySelector("#intro");
+    const back = document.querySelector("#back");
+    const content = document.querySelector("#content");
+    const confirm = document.querySelector("#confirm");
+    const notice = document.querySelector("#notice");
+    const shortDay = new Intl.DateTimeFormat("uk-UA", {weekday: "short", timeZone: "UTC"});
+    const longDay = new Intl.DateTimeFormat("uk-UA", {
+      weekday: "long", day: "numeric", month: "long", timeZone: "UTC"
+    });
+    const launch = /(?:^|[?#&])tgWebApp(?:Data|Version|Platform|ThemeParams)=/.test(
+      location.search + location.hash
+    );
+    const encoded = location.hash.slice(1).split(/[&?]/, 1)[0];
+    let app, payload, service, day, start, screen = 0;
+    let needsFocus = false;
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function button(className, text, action) {
+      const node = element("button", className, text);
+      node.type = "button";
+      node.addEventListener("click", action);
+      return node;
+    }
+
+    function setNotice(text) {
+      notice.textContent = text;
+      notice.hidden = !text;
+    }
+
+    function setScreen(next) {
+      screen = next;
+      needsFocus = true;
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function priceText(price) {
+      return price ? price + " грн" : "Безкоштовно";
+    }
+
+    function slotsOn(date, now) {
+      return freeSlots(date, service[3], payload.busy, now, payload);
+    }
+
+    function renderServices() {
+      title.textContent = "Оберіть заняття";
+      intro.textContent = "Практика водіння та консультації з теорії";
+      const list = element("div", "services");
+      for (const item of payload.svc) {
+        const [key, name, price, minutes] = item;
+        const card = button("card", undefined, () => {
+          service = item;
+          day = start = undefined;
+          setScreen(1);
+        });
+        const heading = element("span", "card-heading");
+        const arrow = element("span", "arrow", "›");
+        arrow.setAttribute("aria-hidden", "true");
+        heading.append(element("span", "", name), arrow);
+        card.append(heading, element("span", "price", priceText(price) + " · " + minutes + " хв"));
+        const profile = Object.prototype.hasOwnProperty.call(profiles, key) && profiles[key];
+        if (profile) {
+          const [person, car, gearbox, rating, initials] = profile;
+          const instructor = element("span", "instructor");
+          const avatar = element("span", "avatar", initials);
+          avatar.setAttribute("aria-hidden", "true");
+          const info = element("span", "person");
+          info.append(element("strong", "", person), element("small", "", car + " · " + gearbox));
+          const score = element("span", "rating");
+          score.append(element("span", "", "★ "), rating + " (демо)");
+          instructor.append(avatar, info, score);
+          card.append(instructor);
+        }
+        list.append(card);
+      }
+      content.append(list);
+    }
+
+    function renderDays(now) {
+      title.textContent = "Оберіть день";
+      intro.textContent = service[1];
+      const calendar = element("div", "calendar");
+      calendar.setAttribute("aria-label", "Найближчі 7 днів");
+      const firstDay = payload.day || now.slice(0, 10);
+      let hasSlots = false;
+      for (let offset = 0; offset < 7; offset++) {
+        const value = nextDay(firstDay, offset);
+        const date = wallTime(value);
+        const cell = button("day", undefined, () => {
+          day = value;
+          start = undefined;
+          setScreen(2);
+        });
+        cell.disabled = !slotsOn(value, now).length;
+        hasSlots ||= !cell.disabled;
+        if (day === value) cell.classList.add("selected");
+        cell.setAttribute("aria-label", longDay.format(date));
+        cell.append(element("small", "", shortDay.format(date)),
+                    element("strong", "", value.slice(8) + "." + value.slice(5, 7)));
+        calendar.append(cell);
+      }
+      content.append(calendar, element("p", "calendar-key", "Час за Києвом"));
+      if (!hasSlots) {
+        content.append(element("p", "empty", "Доступного часу немає. Оновіть меню бота командою /start."));
+      }
+    }
+
+    function renderSlots(now) {
+      title.textContent = "Оберіть час";
+      intro.textContent = longDay.format(wallTime(day)) + " · Час за Києвом";
+      const slots = slotsOn(day, now);
+      if (!slots.length) {
+        content.append(element("p", "empty", "На цей день вільного часу немає. Оберіть інший день."));
+        return;
+      }
+      const grid = element("div", "slots");
+      for (const value of slots) {
+        const slot = button("slot", value.slice(11, 16), () => {
+          start = value;
+          setScreen(3);
+        });
+        if (value === start) slot.classList.add("selected");
+        grid.append(slot);
+      }
+      content.append(grid);
+    }
+
+    function renderSummary() {
+      title.textContent = "Перевірте запис";
+      intro.textContent = app ? "Далі бот попросить поділитися номером телефону." :
+        "Попередній перегляд запису.";
+      const summary = element("div", "summary");
+      const details = element("dl");
+      const rows = [
+        ["Дата", longDay.format(wallTime(day))],
+        ["Початок", start.slice(11, 16) + " за Києвом"],
+        ["Тривалість", service[3] + " хв"],
+        ["Вартість", priceText(service[2])]
+      ];
+      for (const [label, value] of rows) {
+        const row = element("div");
+        row.append(element("dt", "", label), element("dd", "", value));
+        details.append(row);
+      }
+      summary.append(element("h2", "", service[1]), details);
+      content.append(summary);
+    }
+
+    function render() {
+      const now = schoolNow();
+      content.replaceChildren();
+      back.hidden = screen === 0;
+      confirm.hidden = screen !== 3 || Boolean(app);
+      if (app) {
+        if (screen === 3) app.MainButton.show();
+        else app.MainButton.hide();
+      }
+      if (screen === 0) renderServices();
+      if (screen === 1) renderDays(now);
+      if (screen === 2) renderSlots(now);
+      if (screen === 3) renderSummary();
+      if (needsFocus) {
+        title.focus({preventScroll: true});
+        needsFocus = false;
+      }
+    }
+
+    function submit() {
+      if (screen !== 3) return;
+      if (!slotsOn(day, schoolNow()).includes(start)) {
+        setNotice("Цей час уже недоступний. Оберіть інший.");
+        setScreen(2);
+        return;
+      }
+      if (app) {
+        app.sendData(JSON.stringify({svc: service[0], start}));
+        return;
+      }
+      setNotice("Демо завершено. Для запису відкрийте застосунок кнопкою «Записатися» в Telegram.");
+    }
+
+    back.addEventListener("click", () => setScreen(screen - 1));
+    confirm.addEventListener("click", submit);
+
+    function init() {
+      try {
+        payload = !launch && !encoded ? previewData() : decodePayload(encoded);
+        const isService = item => Array.isArray(item) && item.length === 4 &&
+          typeof item[0] === "string" && typeof item[1] === "string" &&
+          Number.isInteger(item[2]) && item[2] >= 0 && Number.isInteger(item[3]) && item[3] > 0;
+        const isInterval = item => Array.isArray(item) && item.length === 2 &&
+          item.every(time => typeof time === "string" && Number.isFinite(wallTime(time)));
+        if (!Array.isArray(payload.svc) || !payload.svc.length || !payload.svc.every(isService) ||
+            !Array.isArray(payload.busy) || !payload.busy.every(isInterval) ||
+            !Number.isInteger(payload.open) || !Number.isInteger(payload.close) ||
+            !Number.isInteger(payload.step) || payload.step <= 0 ||
+            payload.open < 0 || payload.close > 24 || payload.open >= payload.close ||
+            (payload.day && !Number.isFinite(wallTime(payload.day)))) {
+          throw new Error("Invalid schedule");
+        }
+        render();
+        setNotice(app ? "" : "Демонстраційний перегляд");
+      } catch {
+        title.textContent = "Розклад недоступний";
+        intro.textContent = "Відкрийте застосунок кнопкою «Записатися» в чаті з ботом.";
+      }
+    }
+
+    function applyTheme() {
+      const params = app.themeParams || {};
+      const colors = {
+        "--bg": params.secondary_bg_color || params.bg_color,
+        "--panel": params.bg_color,
+        "--text": params.text_color,
+        "--muted": params.hint_color,
+        "--accent": params.button_color,
+        "--on-accent": params.button_text_color
+      };
+      document.documentElement.style.colorScheme = app.colorScheme;
+      for (const [key, value] of Object.entries(colors)) {
+        if (value) document.documentElement.style.setProperty(key, value);
+        else document.documentElement.style.removeProperty(key);
+      }
+    }
+
+    if (launch) {
+      const sdk = document.createElement("script");
+      sdk.src = "https://telegram.org/js/telegram-web-app.js";
+      sdk.onload = () => {
+        app = window.Telegram.WebApp;
+        applyTheme();
+        app.onEvent("themeChanged", applyTheme);
+        app.MainButton.setText("Підтвердити запис");
+        app.MainButton.onClick(submit);
+        app.ready();
+        app.expand();
+        init();
+      };
+      sdk.onerror = () => {
+        intro.textContent = "Не вдалося підключитися до Telegram. Відкрийте застосунок ще раз.";
+      };
+      document.head.append(sdk);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>
